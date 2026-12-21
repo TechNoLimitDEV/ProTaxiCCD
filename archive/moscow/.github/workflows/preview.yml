@@ -1,0 +1,36 @@
+name: Publish first road test
+on:
+  push:
+    branches: [main]
+    paths: ['.github/workflows/preview.yml']
+permissions:
+  actions: read
+  contents: write
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Verify the tested artifacts and publish prerelease
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          mkdir -p release
+          for run in 50821444012 50821443983; do
+            test "$(gh run view "$run" --json headSha --jq .headSha)" = "051c74935e7afda85b63da34e217f84146b8d7dc"
+            test "$(gh run view "$run" --json conclusion --jq .conclusion)" = success
+          done
+          gh run download 50821444012 --name DPS-RoadTest-Win64 --dir client
+          gh run download 50821444012 --name RoadTest-Linux-captures --dir captures
+          gh run download 50821443983 --name Launcher-x64 --dir release
+          (cd release && sha256sum -c SHA256SUMS.txt)
+          (cd client && sha256sum -c SHA256SUMS.txt && zip -q ../release/DPS-RoadTest-Win64.zip *)
+          cp captures/patrol.png captures/map.png release/
+          cp client/SHA256SUMS.txt release/game-manifest.txt
+          cp Content/World/NOTICE.txt release/
+          (cd release && rm SHA256SUMS.txt && sha256sum * >SHA256SUMS.txt)
+          gh release create v0.1.0-dev.1 --target "$GITHUB_SHA" --prerelease --title "DPS SIMULATOR — Пресненская набережная • Road Test 01" --notes-file docs/Release.md release/*
