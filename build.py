@@ -15,7 +15,7 @@ def assemble(game, target, with_driver):
     layout = game / RELATIVE
     if not layout.is_file():
         raise FileNotFoundError(layout)
-    out = Path(mkdtemp(prefix="ProTaxi-0.3-", dir=target))
+    out = Path(mkdtemp(prefix="ProTaxi-0.4-", dir=target))
     try:
         phone(layout.read_bytes(), out / "Phone")
     except Exception:
@@ -41,7 +41,7 @@ def main():
     import os
     root = Tk()
     root.withdraw()
-    title = "Pro Taxi City Car Driving 0.3"
+    title = "Pro Taxi City Car Driving 0.4"
     game = filedialog.askdirectory(title="Выберите папку City Car Driving с data и bin")
     if not game:
         return

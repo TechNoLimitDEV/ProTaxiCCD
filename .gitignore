@@ -16,5 +16,5 @@ node_modules/
 __pycache__/
 
 /Output/
-/ProTaxi-0.3-*/
+/ProTaxi-0.4-*/
 *.dds

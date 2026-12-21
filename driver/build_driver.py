@@ -43,7 +43,7 @@ def rotate(q,p):
     return plus(p,plus(scale(u,q[3]),cross(q[:3],u)))
 
 
-def head_transform(scene):
+def head_transform(scene, bone=HEAD):
     joints={}
     for line in scene.splitlines():
         fields=line.split()
@@ -53,7 +53,7 @@ def head_transform(scene):
     if joints[HEAD][3]!='"Bip02_Head"' or len(joints)!=58:
         raise ValueError('Unexpected skeleton')
     def world(p,normal=False):
-        i=HEAD
+        i=bone
         while i!=-1:
             i,position,rotation,_=joints[i]
             p=rotate(rotation,p)
@@ -123,7 +123,7 @@ def texture():
     return bytes(data)
 
 
-def with_prop(scene):
+def with_prop(scene, bone=HEAD):
     # Borrow the installed character's shader and skeleton configuration.
     start=scene.index('new nskinshapenode driver\n')
     end=scene.index('new nskinanimator skinanimator0',start)
@@ -135,7 +135,7 @@ def with_prop(scene):
     shape+=f""".beginfragments 1
 	.setfraggroupindex 0 0
 	.beginjointpalette 0 1
-	.setjointindices 0 0 {HEAD} 0 0 0 0 0 0 0
+	.setjointindices 0 0 {bone} 0 0 0 0 0 0 0
 	.endjointpalette 0
 	.endfragments
 sel ..
