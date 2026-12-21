@@ -1,5 +1,5 @@
-// Pro Taxi City Car Driving / 0.1
-// SDR post-process. Put above CCD_Taxi. No depth access required.
+// Pro Taxi City Car Driving / 0.3
+// Independent SDR post-process. No depth access required.
 uniform float Detail < ui_label="Texture detail"; ui_type="slider"; ui_min=0.0; ui_max=0.6; > = 0.19;
 uniform float Smooth < ui_label="Edge smoothing"; ui_type="slider"; ui_min=0.0; ui_max=1.0; > = 0.62;
 uniform float Glow < ui_label="Highlight diffusion"; ui_type="slider"; ui_min=0.0; ui_max=0.5; > = 0.12;

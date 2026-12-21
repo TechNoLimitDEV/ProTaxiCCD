@@ -1,9 +1,5 @@
 name: Pro Taxi City Car Driving
-on:
-  push:
-    branches: [main, 'feature/native-phone']
-  pull_request:
-  workflow_dispatch:
+on: [push, pull_request, workflow_dispatch]
 permissions:
   contents: read
 jobs:
@@ -14,20 +10,22 @@ jobs:
       - uses: actions/checkout@v4
         with:
           persist-credentials: false
-      - run: python tests/package.py
-      - name: Test local ZIP collection with dummy files
+      - name: Test native UI, local builds and 3D geometry on synthetic data
+        run: python -B -m unittest discover -s tests -v
+      - name: Test private ZIP collector
         shell: powershell
         run: ./tests/collect.ps1
-      - name: Test native phone skin on synthetic CEGUI fixtures
-        shell: powershell
-        run: ./tests/phone.ps1
       - uses: actions/upload-artifact@v4
         with:
-          name: Pro-Taxi-Phone-Preview
-          path: Pro-Taxi-Phone-Preview.zip
-          if-no-files-found: error
-      - uses: actions/upload-artifact@v4
-        with:
-          name: Pro-Taxi-Light
-          path: Pro-Taxi-Light.zip
+          name: Pro-Taxi-CCD-0.3-Builder
+          path: |
+            Build.cmd
+            build.py
+            START_RU.txt
+            README*.md
+            docs/
+            driver/
+            graphics/
+            phone/
+            tools/
           if-no-files-found: error

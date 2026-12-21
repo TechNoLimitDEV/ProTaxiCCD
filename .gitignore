@@ -2,7 +2,11 @@
 *.zip
 *.layout
 *.ini
-!CCD_Taxi.ini
+!graphics/CCD_Light.ini
+*.n2
+*.nvx2
+*.nax2
+/export/
 *.dll
 *.exe
 *.log
@@ -10,3 +14,7 @@
 /bin/
 node_modules/
 __pycache__/
+
+/Output/
+/ProTaxi-0.3-*/
+*.dds
