@@ -1,6 +1,3 @@
-.godot/
-*.uid
-*.import
 *.pyc
 __pycache__/
 .venv/
@@ -11,7 +8,6 @@ __pycache__/
 **/Saved/
 build/
 dist/
-*.pck
 *.exe
 *.spec
 .env
