@@ -281,6 +281,11 @@ class Launcher(QWidget):
             self.car.addItems(names)
             self.car.setCurrentText(self.data.get("last","Car01"))
             self.car.blockSignals(False)
+            manifest=m.backup(Path(self.path.text()))/"installed.json"
+            installed=json.loads(manifest.read_text()) if manifest.is_file() else {}
+            self.skin.setCurrentIndex(max(1,self.data.get("skin",1)) if str(m.phone.RELATIVE) in installed else 0)
+            self.driver.setCurrentIndex(2 if str(m.coffee.ANIM) in installed else int(str(m.driver.PROP) in installed))
+            self.fx.setChecked(str(m.GRAPHICS/"CCD_Light.fx") in installed)
             self.profile()
             self.note.setText(f"Найдено машин: {len(names)}.   F6 телефон   •   F7 выбор   •   F8 действие")
         except (OSError,ValueError) as e:
@@ -310,6 +315,8 @@ class Launcher(QWidget):
                 self.skin.setCurrentIndex(0)
                 self.driver.setCurrentIndex(0)
                 self.fx.setChecked(False)
+            self.data["skin"]=self.skin.currentIndex()
+            self.save()
             self.note.setText(f"Изменено файлов: {n}. Копии в %LOCALAPPDATA%\\ProTaxiCCD.")
         except Exception as e:
             QMessageBox.warning(self,"Установка",str(e))

@@ -18,3 +18,9 @@ __pycache__/
 /Output/
 /ProTaxi-0.4-*/
 *.dds
+dist/
+build/
+*.spec
+Launcher.png
+Dispatch.png
+Cup.png
