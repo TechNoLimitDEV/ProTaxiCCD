@@ -1,8 +1,7 @@
-# Материалы и права
+# Pro Taxi City Car Driving · Материалы
 
-- Инициатор проекта и владелец репозитория — TechNoLimitDEV. Отдельная лицензия на дальнейшее распространение авторского кода не выбрана. Сторонние лицензии сохраняются.
-- Открытая картографическая база © [OpenStreetMap contributors](https://www.openstreetmap.org/copyright), [ODbL 1.0](https://opendatacommons.org/licenses/odbl/1-0/). [Описание обработки](docs/World.md).
-- [raylib](https://github.com/raysan5/raylib/blob/5.5/LICENSE), Ramon Santamaria и участники, zlib/libpng. Копия лицензии сопровождает клиент.
-- Лаунчер использует динамические библиотеки Qt 6.8.3. [Уведомление](launcher/Qt-notice.txt), [LGPLv3](launcher/LGPL-3.txt) и [GPLv3](launcher/GPL-3.txt) включаются в пакет.
-- Используются системные шрифты. Unreal Engine, его исходники и двоичные файлы не распространяются с этим репозиторием.
-- [Источники по проекту «Эволюция»](docs/Evolution.md). Модель построена программно. Правила [Google](https://about.google/brand-resource-center/products-and-services/geo-guidelines/) и [Яндекса](https://yandex.ru/legal/maps_termsofuse/ru) учтены исключением панорам из генерации и дистрибутива.
+Неофициальное игровое дополнение. Упоминания City Car Driving, Ruber и Яндекс Такси относятся к совместимости и игровому оформлению. Приложение не подключается к сервисам заказа такси.
+
+[ReShade](https://reshade.me/) и игра устанавливаются отдельно. Дистрибутивы и исходные файлы игры в мод не включены. Текстура телефона отрисована скриптом проекта с использованием [Inter](https://rsms.me/inter/) и [@napi-rs/canvas](https://github.com/Brooooooklyn/canvas). Шрифт и зависимости не поставляются в комплекте.
+
+[Руководство CCD 1.5.9](https://cdn.akamai.steamstatic.com/steam/apps/493490/manuals/City_Car_Driving._Home_Edition_Ru_1.5.9_Manual.pdf) · [Обсуждение экспорта телеметрии](https://steamcommunity.com/app/493490/discussions/0/2656452469263965452/)

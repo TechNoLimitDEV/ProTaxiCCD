@@ -1,6 +1,0 @@
-Presnya.dps — separate adapted database © OpenStreetMap contributors.
-https://www.openstreetmap.org/copyright
-Open Database License 1.0 https://opendatacommons.org/licenses/odbl/1-0/
-Source relation 1275551. Reprojection, selection, estimates from levels, route stitching,
-and exclusion of duplicate envelopes by tools/world_builder.py and tools/pack_city.py.
-The included text is the editable database used in the client. Geometry is not surveyed.

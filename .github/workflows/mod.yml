@@ -1,0 +1,25 @@
+name: Pro Taxi City Car Driving
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  package:
+    runs-on: windows-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - run: python tests/package.py
+      - name: Test local ZIP collection with dummy files
+        shell: powershell
+        run: ./tests/collect.ps1
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Pro-Taxi-City-Car-Driving
+          path: Pro-Taxi-City-Car-Driving-0.1.zip
+          if-no-files-found: error

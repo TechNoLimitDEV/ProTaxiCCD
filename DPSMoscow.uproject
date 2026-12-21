@@ -1,8 +1,0 @@
-{
-  "FileVersion": 3,
-  "EngineAssociation": "5.9",
-  "Category": "Games",
-  "Description": "DPS Simulator — Moscow",
-  "Modules": [{"Name": "DPSCore","Type": "Runtime","LoadingPhase": "Default"}],
-  "Plugins": [{"Name":"ProceduralMeshComponent","Enabled":true}]
-}

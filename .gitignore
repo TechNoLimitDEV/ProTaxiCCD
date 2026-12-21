@@ -1,13 +1,12 @@
-*.pyc
-__pycache__/
-.venv/
-.vs/
-**/Binaries/
-**/DerivedDataCache/
-**/Intermediate/
-**/Saved/
-build/
-dist/
+# Local game data and user configuration
+*.zip
+*.layout
+*.ini
+!CCD_Taxi.ini
+*.dll
 *.exe
-*.spec
-.env
+*.log
+/data/
+/bin/
+node_modules/
+__pycache__/
