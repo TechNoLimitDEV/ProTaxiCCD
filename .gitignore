@@ -1,0 +1,17 @@
+.godot/
+*.uid
+*.import
+*.pyc
+__pycache__/
+.venv/
+.vs/
+**/Binaries/
+**/DerivedDataCache/
+**/Intermediate/
+**/Saved/
+build/
+dist/
+*.pck
+*.exe
+*.spec
+.env
