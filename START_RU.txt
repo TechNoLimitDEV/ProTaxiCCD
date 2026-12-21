@@ -1,4 +1,4 @@
-PRO TAXI CITY CAR DRIVING 0.4.0   /   Windows x64
+PRO TAXI CITY CAR DRIVING 0.4.1   /   Windows x64
 
 1. Скачайте ProTaxiCCD.exe из Releases на GitHub. Установка Python и Qt не нужна.
 2. Откройте лаунчер. «Найти в Steam» проверит библиотеки Steam. Вручную выберите

@@ -6,7 +6,7 @@ import launcher as ui
 import manager as m
 from PySide6.QtWidgets import QApplication
 app=QApplication([])
-app.setStyleSheet(ui.STYLE)
+ui.configure(app)
 with tempfile.TemporaryDirectory() as tmp:
     root=Path(tmp)
     m.HOME=root/'profiles'
@@ -22,11 +22,15 @@ with tempfile.TemporaryDirectory() as tmp:
     assert not window.coffee.isChecked()
     window.car.setCurrentIndex(0)
     assert window.coffee.isChecked()
-    window.note.setText("F6   Телефон     •     F7   Выбор заказа     •     F8   Действие")
+    ui.check_text(window)
     window.path.setText(r"D:\SteamLibrary\steamapps\common\City Car Driving")
     assert window.grab().save("Launcher.png")
+    window.panel.s.jobs=[(0,1),(2,3),(1,4)]
+    window.panel.refresh()
     window.open_panel()
     app.processEvents()
+    ui.check_text(window.panel)
+    assert window.panel.map.geometry().bottom()<window.panel.routes[0].geometry().top()
     assert window.panel.grab().save("Dispatch.png")
     for i in range(5):
         window.panel.advance()

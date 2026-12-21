@@ -1,6 +1,6 @@
-# Pro Taxi City Car Driving 0.4.0
+# Pro Taxi City Car Driving 0.4.1
 
-[Download ProTaxiCCD.exe](https://github.com/TechNoLimitDEV/ProTaxiCCD/releases/download/v0.4.0/ProTaxiCCD.exe) · [Release files and SHA-256](https://github.com/TechNoLimitDEV/ProTaxiCCD/releases/tag/v0.4.0)
+[Download ProTaxiCCD.exe](https://github.com/TechNoLimitDEV/ProTaxiCCD/releases/download/v0.4.1/ProTaxiCCD.exe) · [Release files and SHA-256](https://github.com/TechNoLimitDEV/ProTaxiCCD/releases/tag/v0.4.1)
 
 Windows x64, Steam, City Car Driving 1. The standalone Qt launcher uses Russian labels. No separate Python install is necessary.
 

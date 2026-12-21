@@ -1,10 +1,10 @@
 # Pro Taxi City Car Driving
 
-**[Скачать ProTaxiCCD.exe](https://github.com/TechNoLimitDEV/ProTaxiCCD/releases/download/v0.4.0/ProTaxiCCD.exe)** · [Релиз 0.4.0 и SHA-256](https://github.com/TechNoLimitDEV/ProTaxiCCD/releases/tag/v0.4.0) · [Инструкция](START_RU.txt) · [English](README.en.md)
+**[Скачать ProTaxiCCD.exe](https://github.com/TechNoLimitDEV/ProTaxiCCD/releases/download/v0.4.1/ProTaxiCCD.exe)** · [Релиз 0.4.1 и SHA-256](https://github.com/TechNoLimitDEV/ProTaxiCCD/releases/tag/v0.4.1) · [Инструкция](START_RU.txt) · [English](README.en.md)
 
 Лаунчер для первой City Car Driving в Steam на Windows x64. Включает независимый диспетчер такси, профили машин, кофе в салоне и установку дополнительных модов. Python и Qt уже внутри EXE.
 
-![Окно лаунчера Qt](https://github.com/TechNoLimitDEV/ProTaxiCCD/releases/download/v0.4.0/Launcher.png)
+![Окно лаунчера Qt](https://github.com/TechNoLimitDEV/ProTaxiCCD/releases/download/v0.4.1/Launcher.png)
 
 ## Первый запуск
 
@@ -21,7 +21,7 @@
 | F9 | Удерживать для кофе, отпустить для возврата |
 | F10 и F11 | Включить дым и сделать затяжку при активном эффекте Cabin в ReShade |
 
-<img src="https://github.com/TechNoLimitDEV/ProTaxiCCD/releases/download/v0.4.0/Dispatch.png" width="320" alt="Диспетчер с предложениями">
+<img src="https://github.com/TechNoLimitDEV/ProTaxiCCD/releases/download/v0.4.1/Dispatch.png" width="320" alt="Диспетчер с предложениями">
 
 Диспетчер работает отдельным окном поверх игры. Районы на схеме условные. Маршрут на карте CCD и прибытие задаёт игрок. Виртуальная выручка и поездки сохраняются до закрытия лаунчера. Диспетчер не создаёт пассажиров в мире игры и не получает координаты автомобиля.
 

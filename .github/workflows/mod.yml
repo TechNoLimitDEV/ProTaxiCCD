@@ -19,7 +19,7 @@ jobs:
       - shell: powershell
         run: ./tests/collect.ps1
       - name: Package Qt launcher
-        run: python -m PyInstaller --clean --noconfirm --onefile --windowed --name ProTaxiCCD --add-data "graphics:graphics" --add-data "docs/phone.png:docs" --add-data "START_RU.txt:." launcher.py
+        run: python -m PyInstaller --clean --noconfirm --onefile --windowed --name ProTaxiCCD --icon assets/ProTaxi.ico --add-data "assets:assets" --add-data "graphics:graphics" --add-data "docs/phone.png:docs" --add-data "START_RU.txt:." launcher.py
       - name: Check executable
         shell: pwsh
         run: |
@@ -37,7 +37,7 @@ jobs:
             Dispatch.png
             Cup.png
   publish:
-    if: github.event_name == 'push' && github.ref == 'refs/heads/main' && contains(github.event.head_commit.message, '[release 0.4.0]')
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main' && contains(github.event.head_commit.message, '[release 0.4.1]')
     needs: windows
     runs-on: ubuntu-latest
     permissions:
@@ -51,4 +51,4 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           (cd dist && sha256sum --check ../SHA256.txt)
-          gh release create v0.4.0 dist/ProTaxiCCD.exe START_RU.txt SHA256.txt Launcher.png Dispatch.png Cup.png --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" --title "Pro Taxi City Car Driving 0.4.0 • Windows x64" --notes "Скачайте ProTaxiCCD.exe и START_RU.txt. Укажите папку игры, выберите профиль автомобиля и нажмите «Запустить через Steam». Для заказов используйте F6 в оконном режиме. Прибытие и поездки подтверждаются вручную. 3D-водитель Car01 экспериментальный. В самой игре сборка ещё не проверена."
+          gh release create v0.4.1 dist/ProTaxiCCD.exe START_RU.txt SHA256.txt Launcher.png Dispatch.png Cup.png --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" --title "Pro Taxi City Car Driving 0.4.1 • Windows x64" --notes "Обновлены иконка, шрифт и расположение элементов. Закройте старый лаунчер и замените ProTaxiCCD.exe. Укажите папку игры, выберите профиль автомобиля и нажмите «Запустить через Steam». Для заказов используйте F6 в оконном режиме. Прибытие и поездки подтверждаются вручную. 3D-водитель Car01 экспериментальный. В самой игре сборка ещё не проверена."

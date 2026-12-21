@@ -4,40 +4,64 @@ import os
 import sys
 from pathlib import Path
 from PySide6.QtCore import Qt, QTimer, QPointF, QRectF
-from PySide6.QtGui import QColor, QPainter, QPen, QLinearGradient, QFont, QPixmap
+from PySide6.QtGui import QColor, QPainter, QPen, QLinearGradient, QFont, QPixmap, QIcon, QFontDatabase, QFontMetrics
 from PySide6.QtWidgets import (QApplication,QWidget,QLabel,QComboBox,QPushButton,
     QHBoxLayout,QVBoxLayout,QLineEdit,QFileDialog,QCheckBox,QMessageBox,QFrame)
 import manager as m
 from taxi import Shift,STOPS,POINTS
 
 STYLE="""
-QWidget{background:#101219;color:#f6f7fc;font-family:'Segoe UI';font-size:14px}
+QWidget{background:#101219;color:#f6f7fc;font-family:'Inter';font-size:14px}
 QFrame#card{background:#1b1f2a;border:1px solid #303543;border-radius:18px}
 QLabel,QCheckBox{background:transparent}
 QLabel#muted{color:#aeb7ca;font-size:13px}
 QLabel#title{font-size:26px;font-weight:700}
 QLabel#tag{font-size:13px;font-weight:700;color:#ffda26}
 QPushButton,QLineEdit,QComboBox{background:#282e3b;border:1px solid #383f51;border-radius:10px;padding:10px}
-QPushButton{font-weight:600} QPushButton:hover{background:#3c4559}
+QPushButton{font-weight:700} QPushButton:hover{background:#3c4559}
 QPushButton#primary{background:#ffda26;color:#151922;border:0;font-weight:700}
 QPushButton#primary:hover{background:#ffe873}
 QCheckBox{spacing:9px;padding:5px 0} QCheckBox::indicator{width:18px;height:18px;background:#343c4d;border-radius:5px}
 QCheckBox::indicator:checked{background:#ffda26;border:4px solid #544a22;width:10px;height:10px}
+QComboBox{padding:5px 12px;min-height:27px}
+QComboBox::drop-down{width:26px;border:none}
 QComboBox QAbstractItemView{background:#222733;selection-background-color:#424961}
 """
 FLAGS=Qt.Tool|Qt.FramelessWindowHint|Qt.WindowStaysOnTopHint
 
 
+def configure(app):
+    app.setStyle("Fusion")
+    for file in sorted((m.BASE/"assets").glob("Inter*.ttf")):
+        QFontDatabase.addApplicationFont(str(file))
+    app.setFont(QFont("Inter",10))
+    app.setStyleSheet(STYLE)
+    app.setWindowIcon(QIcon(str(m.BASE/"assets/ProTaxi.ico")))
+
+
+def check_text(widget):
+    for child in widget.findChildren(QWidget):
+        if not child.isVisible() or not isinstance(child,(QLabel,QComboBox,QCheckBox,QPushButton)):
+            continue
+        text=child.currentText() if isinstance(child,QComboBox) else child.text()
+        metrics=child.fontMetrics()
+        assert all(metrics.inFont(ch) for ch in text if not ch.isspace()), text
+        if isinstance(child,(QPushButton,QCheckBox,QComboBox)):
+            assert child.height()>=metrics.height()+4, (text,child.height())
+            assert child.width()>=max(metrics.horizontalAdvance(line) for line in text.split("\n"))+12,text
+
+
 def label(layout,text,kind=""):
     w=QLabel(text)
     w.setObjectName(kind)
-    w.setWordWrap(True)
+    w.setWordWrap(kind=="muted")
     layout.addWidget(w)
     return w
 
 
 def button(layout,text,action,primary=False):
     b=QPushButton(text)
+    b.setMinimumHeight(40)
     b.setCursor(Qt.PointingHandCursor)
     b.clicked.connect(action)
     if primary:
@@ -91,10 +115,10 @@ class Dispatch(QWidget):
         self.s=Shift()
         v=QVBoxLayout(self)
         v.setContentsMargins(22,20,22,20)
-        v.setSpacing(12)
+        v.setSpacing(9)
         top=row(v)
-        label(top,"ЯНДЕКС ТАКСИ   /   PRO","tag")
-        button(top,"F6   ×",self.hide)
+        label(top,"ЯНДЕКС ТАКСИ","tag")
+        button(top,"Скрыть  F6",self.hide)
         self.balance=label(v,"","title")
         self.status=label(v,"","muted")
         self.map=Map(self.s)
@@ -103,9 +127,9 @@ class Dispatch(QWidget):
         self.detail=label(v,"")
         self.action=button(v,"",self.advance,True)
         self.extra=button(v,"",self.other)
-        label(v,"Схема районов • Точку ставьте на карте CCD вручную. Суммы игровые.","muted")
+        label(v,"Укажите точку на карте CCD вручную.","muted")
         self.refresh()
-        self.move(26,42)
+        self.move(20,14)
 
     def choose(self,i):
         self.s.index=i
@@ -126,18 +150,20 @@ class Dispatch(QWidget):
         s=self.s
         a,b=s.jobs[s.index]
         self.balance.setText(f"{s.total} ₽   ·   Поездок {s.rides}")
-        self.status.setText(["Предложения    /    F7 выбрать","Подача","Ожидание пассажира","В пути","Оплата зачислена"][s.stage])
+        self.status.setText(["Выбор заказа   ·   F7","Подача","Ожидание пассажира","В пути","Оплата зачислена"][s.stage])
         for i,(x,y) in enumerate(s.jobs):
             w=self.routes[i]
             w.setVisible(s.stage==0)
             w.setText(f"{STOPS[x]} → {STOPS[y]}")
-            w.setStyleSheet("border:2px solid #ffda26" if i==s.index else "")
-        self.detail.setText(f"А   {STOPS[a]}\nБ   {STOPS[b]}\n\nСтоимость   {s.price} ₽")
+            w.setMinimumHeight(42)
+            w.setStyleSheet("font-size:13px;padding:5px;"+("border:2px solid #ffda26;color:#ffda26" if i==s.index else ""))
+        self.detail.setText((f"А   {STOPS[a]}\nБ   {STOPS[b]}\n" if s.stage else "") + f"Стоимость поездки    {s.price} ₽")
         self.action.setText("F8    "+["Принять","Я на месте","Начать поездку","Завершить","К заказам"][s.stage])
         self.extra.setText("Отменить заказ" if s.stage else "Обновить список")
         self.extra.setVisible(s.stage!=4)
         self.map.update()
-        self.adjustSize()
+        self.layout().activate()
+        self.resize(self.width(),self.layout().sizeHint().height())
 
 
 class Cup(QWidget):
@@ -187,8 +213,8 @@ class Cup(QWidget):
 class Launcher(QWidget):
     def __init__(self):
         super().__init__()
-        self.setWindowTitle("Pro Taxi City Car Driving  •  0.4")
-        self.setMinimumWidth(840)
+        self.setWindowTitle("Pro Taxi City Car Driving  •  0.4.1")
+        self.setMinimumWidth(900)
         self.panel=Dispatch()
         self.cup=Cup()
         self.active=False
@@ -198,52 +224,64 @@ class Launcher(QWidget):
         v=QVBoxLayout(self)
         v.setContentsMargins(28,24,28,24)
         v.setSpacing(14)
-        label(v,"▰  ▪  ▰      PRO TAXI     /     CITY CAR DRIVING     01","tag")
-        label(v,"Подготовка к смене","title")
+        heading=row(v)
+        logo=QLabel()
+        logo.setPixmap(QApplication.windowIcon().pixmap(56,56))
+        heading.addWidget(logo)
+        heading.addSpacing(6)
+        text=QVBoxLayout()
+        heading.addLayout(text,1)
+        label(text,"PRO TAXI   /   CITY CAR DRIVING","tag")
+        label(text,"Подготовка к смене","title")
+        button(heading,"Инструкция",lambda:os.startfile(m.BASE/"START_RU.txt"))
+        label(v,"Папка игры","tag")
         path=row(v)
         self.path=QLineEdit(self.data.get("path",""))
-        self.path.setPlaceholderText("Папка City Car Driving в библиотеке Steam")
+        self.path.setPlaceholderText("Выберите папку City Car Driving")
         path.addWidget(self.path)
         button(path,"Обзор",self.browse)
         button(path,"Найти в Steam",self.auto)
         content=row(v)
-        card=QFrame()
-        card.setObjectName("card")
-        content.addWidget(card,1)
-        left=QVBoxLayout(card)
-        left.setContentsMargins(20,16,20,16)
-        left.setSpacing(10)
-        label(left,"ПРОФИЛЬ АВТОМОБИЛЯ","tag")
+        content.setSpacing(16)
+        def card(title):
+            frame=QFrame()
+            frame.setObjectName("card")
+            content.addWidget(frame,1)
+            box=QVBoxLayout(frame)
+            box.setContentsMargins(20,18,20,18)
+            box.setSpacing(10)
+            label(box,title,"tag")
+            return box
+        left=card("Автомобиль")
         self.car=QComboBox()
         left.addWidget(self.car)
-        self.coffee=QCheckBox("Кофе в салоне    •    удерживайте F9")
+        self.coffee=QCheckBox("Кофе в салоне   ·   удерживайте F9")
         left.addWidget(self.coffee)
-        label(left,"Работает с выбранным профилем. В самой игре выберите ту же машину.","muted")
-        label(left,"ДОПОЛНЕНИЯ ДЛЯ ВСЕЙ ИГРЫ","tag")
+        label(left,"Выберите ту же машину в игре. Настройка кофе сохраняется для каждой машины.","muted")
+        left.addStretch()
+        label(left,"Управление сменой","tag")
+        for key,caption in [("F6","Показать или скрыть диспетчер"),("F7","Выбрать следующий заказ"),("F8","Подтвердить действие")]:
+            line=row(left)
+            label(line,key,"tag").setFixedWidth(32)
+            label(line,caption)
+        right=card("Дополнения для игры")
         self.skin=QComboBox()
-        self.skin.addItems(["Без замены телефона CCD","Новый вид Ruber и CarGo","Упрощённый вид Ruber"])
-        left.addWidget(self.skin)
+        self.skin.addItems(["Телефон CCD без изменений","Новый вид Ruber и CarGo","Упрощённый вид Ruber"])
+        right.addWidget(self.skin)
         self.driver=QComboBox()
-        self.driver.addItems(["Без замены водителя","Car01  ·  3D-сигарета","Car01  ·  3D-кофе и правая рука"])
-        left.addWidget(self.driver)
-        self.fx=QCheckBox("Копировать эффекты для ReShade")
-        left.addWidget(self.fx)
-        label(left,"Дополнения применяются отдельно при закрытой игре. Варианты водителя взаимоисключающие.","muted")
-        actions=row(left)
+        self.driver.addItems(["Водитель без изменений","Car01  ·  Сигарета","Car01  ·  Кофе в правой руке"])
+        right.addWidget(self.driver)
+        self.fx=QCheckBox("Скопировать эффекты ReShade")
+        right.addWidget(self.fx)
+        label(right,"Перед установкой или восстановлением файлов закройте игру.","muted")
+        right.addStretch()
+        actions=row(right)
         button(actions,"Применить",lambda:self.install(False))
         button(actions,"Восстановить",lambda:self.install(True))
-        right=QVBoxLayout()
-        content.addLayout(right)
-        pic=QLabel()
-        pic.setPixmap(QPixmap(str(m.BASE/"docs/phone.png")).scaledToHeight(308,Qt.SmoothTransformation))
-        pic.setAlignment(Qt.AlignCenter)
-        right.addWidget(pic)
-        label(right,"Оформление телефона CCD","muted")
-        button(right,"Открыть инструкцию",lambda:os.startfile(m.BASE/"START_RU.txt"))
-        self.note=label(v,"Найдите игру. Для заказов достаточно запустить диспетчер.","muted")
+        self.note=label(v,"Укажите папку игры или запустите диспетчер отдельно.","muted")
         bottom=row(v)
-        button(bottom,"Диспетчер   F6",self.open_panel)
-        button(bottom,"Запустить через Steam   →",self.run_game,True)
+        button(bottom,"Открыть диспетчер",self.open_panel)
+        button(bottom,"Запустить через Steam",self.run_game,True)
         self.path.editingFinished.connect(self.scan)
         self.car.currentTextChanged.connect(self.profile)
         self.coffee.toggled.connect(self.save)
@@ -287,7 +325,7 @@ class Launcher(QWidget):
             self.driver.setCurrentIndex(2 if str(m.coffee.ANIM) in installed else int(str(m.driver.PROP) in installed))
             self.fx.setChecked(str(m.GRAPHICS/"CCD_Light.fx") in installed)
             self.profile()
-            self.note.setText(f"Найдено машин: {len(names)}.   F6 телефон   •   F7 выбор   •   F8 действие")
+            self.note.setText(f"Машин найдено: {len(names)}. Для работы диспетчера дополнения не нужны.")
         except (OSError,ValueError) as e:
             self.note.setText(str(e))
 
@@ -368,14 +406,20 @@ if __name__=="__main__":
     test="--self-test" in sys.argv
     if test:
         os.environ["QT_QPA_PLATFORM"]="offscreen"
+    if sys.platform=="win32":
+        ctypes.windll.shell32.SetCurrentProcessExplicitAppUserModelID("ProTaxiCCD.Launcher")
     app=QApplication(sys.argv)
-    app.setStyleSheet(STYLE)
+    configure(app)
     if test:
         import tempfile
         with tempfile.TemporaryDirectory() as tmp:
             m.HOME=Path(tmp)
             m.detect=lambda:""
             window=Launcher()
+            window.show()
+            app.processEvents()
+            check_text(window)
+            assert not app.windowIcon().pixmap(32,32).isNull()
             assert not window.grab().isNull()
             assert (m.BASE/"docs/phone.png").exists()
             assert (m.BASE/"graphics/CCD_Coffee.fx").exists()
