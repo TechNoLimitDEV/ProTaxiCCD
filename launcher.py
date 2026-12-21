@@ -33,7 +33,7 @@ FLAGS=Qt.Tool|Qt.FramelessWindowHint|Qt.WindowStaysOnTopHint
 def configure(app):
     app.setStyle("Fusion")
     for file in sorted((m.BASE/"assets").glob("Inter*.ttf")):
-        QFontDatabase.addApplicationFont(str(file))
+        QFontDatabase.addApplicationFontFromData(file.read_bytes())
     app.setFont(QFont("Inter",10))
     app.setStyleSheet(STYLE)
     app.setWindowIcon(QIcon(str(m.BASE/"assets/ProTaxi.ico")))
@@ -45,7 +45,7 @@ def check_text(widget):
             continue
         text=child.currentText() if isinstance(child,QComboBox) else child.text()
         metrics=child.fontMetrics()
-        assert all(metrics.inFont(ch) for ch in text if not ch.isspace()), text
+        assert all(metrics.inFont(ch) for ch in text if not ch.isspace()), (text,child.fontInfo().family())
         if isinstance(child,(QPushButton,QCheckBox,QComboBox)):
             assert child.height()>=metrics.height()+4, (text,child.height())
             assert child.width()>=max(metrics.horizontalAdvance(line) for line in text.split("\n"))+12,text
@@ -405,7 +405,7 @@ class Launcher(QWidget):
 if __name__=="__main__":
     test="--self-test" in sys.argv
     if test:
-        os.environ["QT_QPA_PLATFORM"]="offscreen"
+        os.environ["QT_QPA_PLATFORM"]="windows" if sys.platform=="win32" else "offscreen"
     if sys.platform=="win32":
         ctypes.windll.shell32.SetCurrentProcessExplicitAppUserModelID("ProTaxiCCD.Launcher")
     app=QApplication(sys.argv)

@@ -1,7 +1,7 @@
 from pathlib import Path
 import os,sys,tempfile
 sys.path.insert(0,str(Path(__file__).resolve().parents[1]))
-os.environ["QT_QPA_PLATFORM"]="offscreen"
+os.environ["QT_QPA_PLATFORM"]="windows" if sys.platform=="win32" else "offscreen"
 import launcher as ui
 import manager as m
 from PySide6.QtWidgets import QApplication

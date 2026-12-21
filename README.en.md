@@ -6,7 +6,7 @@ Windows x64, Steam, City Car Driving 1. The standalone Qt launcher uses Russian 
 
 1. Click **Найти в Steam** to discover Steam libraries or **Обзор** to choose the game folder containing bin and data.
 2. Select your vehicle and toggle **Кофе в салоне** for that profile. Match the selected car manually in CCD.
-3. Choose **Запустить через Steam** and keep the launcher running. Use windowed Free Driving on the primary monitor. For a running game click **Диспетчер**.
+3. Choose **Запустить через Steam** and keep the launcher running. Use windowed Free Driving on the primary monitor. For a running game click **Открыть диспетчер**.
 4. F6 toggles dispatch. F7 cycles offers. F8 accepts, confirms arrival, starts a ride and completes it. Hold F9 for coffee. The schematic route, manually confirmed stops and session earnings are independent of Ruber. No NPCs, automatic GPS or in-game currency are provided.
 
 ## Optional game modifications
