@@ -39,6 +39,25 @@ def create(source, label):
         poly.material_index=ix
         for li,coord in zip(poly.loop_indices,((0,0),(1,0),(1,1),(0,1))):
             uv.data[li].uv=coord
+    # Smooth the warped glazing within a wall, but keep the four corners sharp.
+    normals=[]
+    import math
+    for polygon in mesh.polygons:
+        polygon.use_smooth=True
+        for vi in polygon.vertices:
+            x,y,z=vs[vi]
+            normal=polygon.normal.copy()
+            if 10<=z<=226 and polygon.center.z>10 and polygon.center.z<226:
+                k=math.radians(-156)/216
+                a=k*(z-10)
+                cs=math.cos(a); sn=math.sin(a)
+                local=Vector((polygon.center.x,polygon.center.y))
+                mid=k*(polygon.center.z-10)
+                side=round((math.atan2(local.y,local.x)-mid)/(math.pi/2))*(math.pi/2)
+                nx,ny=math.cos(a+side),math.sin(a+side)
+                normal=Vector((nx,ny,k*(nx*y-ny*x))).normalized()
+            normals.append(normal)
+    mesh.normals_split_custom_set_from_vertices(normals)
     obj=bpy.data.objects.new(label,mesh)
     scene.collection.objects.link(obj)
     bpy.context.view_layer.update()
