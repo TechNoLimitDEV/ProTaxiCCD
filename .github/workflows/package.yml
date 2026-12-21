@@ -1,0 +1,43 @@
+name: Package Qt launcher
+on:
+  workflow_dispatch:
+  push:
+    paths: ['launcher/**','.github/workflows/package.yml']
+permissions:
+  contents: read
+jobs:
+  package:
+    runs-on: windows-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: jurplel/install-qt-action@v4
+        with:
+          version: '6.8.3'
+          arch: win64_msvc2022_64
+      - name: Build Qt 6 and local package
+        run: |
+          cmake -S . -B build -A x64 -DCMAKE_MSVC_RUNTIME_LIBRARY=MultiThreaded
+          cmake --build build --parallel 3 --config Release
+          if ($LASTEXITCODE) { exit 1 }
+          cmake -S launcher -B ui -A x64
+          cmake --build ui --config Release
+          if ($LASTEXITCODE) { exit 1 }
+          mkdir portable,release
+          mkdir portable/payload
+          Copy-Item ui/Release/DPSLauncher.exe portable/
+          windeployqt --release --no-translations --qmldir launcher portable/DPSLauncher.exe
+          if ($LASTEXITCODE) { exit 1 }
+          Copy-Item build/Release/DPSRoadTest.exe,build/Presnya.dps,build/NOTICE.txt,build/raylib-license.txt portable/payload/
+          Copy-Item launcher/*.txt portable/
+          Get-FileHash portable/payload/* | ForEach-Object { "$($_.Hash.ToLower())  $(Split-Path $_.Path -Leaf)" } | Set-Content -Encoding ascii portable/payload/SHA256SUMS.txt
+          $p = Start-Process portable/DPSLauncher.exe -ArgumentList '--verify-install' -Wait -PassThru
+          if ($p.ExitCode -ne 0) { throw 'Local installation verification failed' }
+          Compress-Archive portable/* release/DPS-Launcher-Portable.zip
+          & "${env:ProgramFiles(x86)}\Inno Setup 6\ISCC.exe" launcher/setup.iss
+          if ($LASTEXITCODE) { exit 1 }
+          Get-FileHash release/* | ForEach-Object { "$($_.Hash.ToLower())  $(Split-Path $_.Path -Leaf)" } | Set-Content -Encoding ascii release/SHA256SUMS.txt
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Launcher-x64
+          path: release/*

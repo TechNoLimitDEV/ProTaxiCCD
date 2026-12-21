@@ -1,0 +1,6 @@
+DPS Launcher uses dynamically linked Qt 6.8.3 (The Qt Company and contributors).
+Qt is distributed under LGPL v3. Users may replace the Qt DLLs with compatible builds
+and reverse engineer this application for debugging modifications to the Qt libraries.
+Source: https://download.qt.io/archive/qt/6.8/6.8.3/single/
+License: https://www.gnu.org/licenses/lgpl-3.0.html
+Application source: https://github.com/TechNoLimitDEV/DPS-SIMULATOR/tree/main/launcher

@@ -1,4 +1,4 @@
-#include "Scene.h"
+#include "Lighting.h"
 #include <fstream>
 #include <filesystem>
 #include <cstdlib>
@@ -11,13 +11,6 @@ static void label(std::string t,int x,int y,int size=20,Color c=RAYWHITE){
 static void panel(int x,int y,int w,int h,Color c=bg){
     DrawRectangleRounded({float(x),float(y),float(w),float(h)},.14f,10,c);
 }
-static void pool(Point p,double h,float width,float depth,Color color){
-    for(int i=1;i<=12;i++){
-        auto c=color;c.a=16;
-        DrawCylinder(vec(p,h+i*.0007),width*i/12,width*i/12,.0003f,36,c);
-    }
-    (void)depth;
-}
 static void scene(Service& s,District& city){
     rlDisableBackfaceCulling();
     DrawPlane({0,-.17f,0},{3500,3500},{22,32,42,255});
@@ -28,7 +21,6 @@ static void scene(Service& s,District& city){
             DrawCylinder(vec(p),.065f,.115f,9,10,GRAY);
             DrawCylinderEx(vec(p,9),vec(q,9),.075f,.07f,8,GRAY);
             DrawSphere(vec(q,8.94),.22f,{255,243,216,255});
-            if((p-s.actor()).length()<150)pool(q,.049,7,7,{218,208,182,255});
         }
     }
     for(auto& d:s.cars){
@@ -39,8 +31,6 @@ static void scene(Service& s,District& city){
         carModel(p,dir,paints[d.id%5],false,false,false,0,d.v<2);
     }
     carModel(s.car,s.forward(),whiteCar,true,s.beacon,s.trunk,s.clock,s.brake>0);
-    for(double a=2;a<=10;a+=1.2)pool(s.car+s.forward()*a,.072,float(1+a*.21),3,{181,193,201,255});
-    if(s.beacon)pool(s.car,.087,5,4,int(s.clock*7)%2?blueLamp:redLamp);
     auto post=s.post;
     box(post.x,1.35,post.z-2.8,4,2.7,2.5,navy);
     box(post.x,1.5,post.z-1.53,3.54,.95,.06,gold);
@@ -92,12 +82,26 @@ static void remote(Service& s,int w,int h){
     }
     DrawCircle(x,y+76,5,s.beacon?SKYBLUE:GRAY);
 }
+static Point bookmark;
+static bool marked=false;
 static void mapView(Service& s,bool full,int w,int h){
     int side=full?std::min(w-100,h-120):186;
     int x=full?(w-side)/2:23,y=full?48:h-223;
     double zoom=full?side/6700.:.55;
     Point center=full?Point{1341,-1379}:s.actor();
     panel(x-5,y-5,side+10,side+10);
+    if(full && IsMouseButtonPressed(MOUSE_LEFT_BUTTON)){
+        Vector2 mouse=GetMousePosition();
+        if(CheckCollisionPointRec(mouse,{float(x),float(y),float(side),float(side)})){
+            bookmark=center+Point{(mouse.x-x-side/2)/zoom,(mouse.y-y-side/2)/zoom};
+            double nearest=12./zoom;
+            for(auto& pin:s.map.pins)if(pin.kind=='D' && (pin.p-bookmark).length()<nearest){
+                bookmark=pin.p;break;
+            }
+            marked=true;
+        }
+    }
+    if(full && IsMouseButtonPressed(MOUSE_RIGHT_BUTTON))marked=false;
     BeginScissorMode(x,y,side,side);
     auto screen=[&](Point a){return Vector2{float(x+side/2+(a.x-center.x)*zoom),float(y+side/2+(a.z-center.z)*zoom)};};
     for(auto& line:s.map.roads){
@@ -108,8 +112,16 @@ static void mapView(Service& s,bool full,int w,int h){
     for(auto& pin:s.map.pins)if(pin.kind!='E')DrawCircleV(screen(pin.p),pin.kind=='D'?5:1.55f,pin.kind=='D'?blueLamp:gold);
     for(auto& v:s.cars)DrawCircleV(screen(s.pos(v)),2,LIGHTGRAY);
     DrawCircleV(screen(s.dest()),6,RED);DrawCircleV(screen(s.actor()),4,WHITE);
+    if(marked){
+        DrawCircleLinesV(screen(bookmark),10,LIME);
+        DrawLineEx(screen(s.actor()),screen(bookmark),1.6f,LIME);
+    }
     EndScissorMode();
-    if(full)label("Синие точки — полиция по OSM  •  Золотые — торговля и кафе",x,y+side+10,16);
+    if(full){
+        panel(x-5,y+side,side+10,50);
+        label("Синие — полиция по OSM  •  Золотые — торговля и кафе",x+5,y+side+4,15);
+        label("ЛКМ  метка    ПКМ  убрать    M  закрыть",x+5,y+side+24,15,accent);
+    }
     label("© OpenStreetMap contributors  /  ODbL  •  openstreetmap.org/copyright",20,h-23,13,LIGHTGRAY);
 }
 static std::filesystem::path profile(){
@@ -125,7 +137,7 @@ static void hud(Service& s,bool full,int w,int h,Camera3D cam){
     label("ПРЕСНЯ    /    СМЕНА  "+std::to_string(s.career.shifts+1)+"       22:40       РЕПУТАЦИЯ   "+std::to_string(s.career.rep),42,34,17,accent);
     label(objective(s),42,66,21);
     label("M   Карта    •    F2   Дождь    •    Esc   Выход",w-391,30,17);
-    if(s.driving){
+    if(s.driving&&!full){
         remote(s,w,h);
         panel(229,h-126,162,88);
         label(std::to_string(int(std::abs(s.speed)*3.6))+" км/ч",245,h-119,32);
@@ -137,7 +149,7 @@ static void hud(Service& s,bool full,int w,int h,Camera3D cam){
         label("◆  "+std::to_string(int((dest-s.actor()).length()))+" м",std::clamp(int(po.x),20,w-170),std::clamp(int(po.y),130,h-210),22,gold);
     }
     if(s.msgTime>0)label(notice[s.alert],40,130,21,gold);
-    if(s.target>=0&&s.phase>=Phase::Tablet){
+    if(!full&&s.target>=0&&s.phase>=Phase::Tablet){
         auto& v=s.cars[s.target];
         int x=w/2-285,y=h/2-123;
         panel(x,y,570,246);
@@ -153,6 +165,7 @@ static void hud(Service& s,bool full,int w,int h,Camera3D cam){
 }
 int main(int argc,char** argv){
     bool capture=argc>1&&std::string(argv[1])=="--capture";
+    if(!capture)ChangeDirectory(GetApplicationDirectory());
     City c;std::ifstream in("Presnya.dps");
     if(!c.read(in))return 2;
     SetConfigFlags(FLAG_MSAA_4X_HINT|FLAG_WINDOW_RESIZABLE);
@@ -167,7 +180,7 @@ int main(int argc,char** argv){
     const char* path="/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf";
 #endif
     font=LoadFontEx(path,44,chars,count);SetTextureFilter(font.texture,TEXTURE_FILTER_BILINEAR);
-    District district;district.create(c);Service s(c);
+    District district;district.create(c);Lighting lighting;lighting.init(district);Service s(c);
     auto& r=s.career;std::ifstream save(profile());save>>r.shifts>>r.good>>r.complaints>>r.rep;save.close();
     if(capture){s.act(Action::Use);s.person=s.boot();s.act(Action::Trunk);s.act(Action::Take);s.act(Action::Trunk);s.act(Action::Enter);s.act(Action::Beacon);}
     bool full=false;
@@ -182,8 +195,9 @@ int main(int argc,char** argv){
     while(!WindowShouldClose()){
         float dt=capture?.016f:std::min(GetFrameTime(),.05f);
         if(IsKeyPressed(KEY_M))full=!full;
+        if(!full&&s.driving&&IsKeyPressed(KEY_HOME)&&std::abs(s.speed)<.5){double n=c.nearest(s.car);auto v=(c.at(n+1)-c.at(n)).unit()*(s.phase==Phase::Return?-1:1);s.car=c.at(n,s.phase==Phase::Return?-9:9);s.yaw=std::atan2(v.z,v.x);orbit=0;}
         if(IsKeyPressed(KEY_F2))s.rain=!s.rain;
-        if(IsMouseButtonDown(MOUSE_RIGHT_BUTTON))orbit+=GetMouseDelta().x*.006f;
+        if(!full&&IsMouseButtonDown(MOUSE_RIGHT_BUTTON))orbit+=GetMouseDelta().x*.006f;
         dist=std::clamp(dist-GetMouseWheelMove(),4.f,14.f);
         if(!full){
             int keys[]={KEY_E,KEY_T,KEY_G,KEY_F,KEY_B,KEY_N,KEY_R,KEY_H,KEY_ONE,KEY_TWO,KEY_THREE};
@@ -196,11 +210,11 @@ int main(int argc,char** argv){
         if(audio && !s.siren && IsSoundPlaying(tone))StopSound(tone);
         double ang=s.yaw+orbit+(capture?.47:0.);
         Point eye=s.actor()-Point{std::cos(ang),std::sin(ang)}*(s.driving?dist:5.2);
-        Camera3D cam{vec(eye,s.driving?3.5:3.1),vec(s.actor(),1.08),{0,1,0},55,CAMERA_PERSPECTIVE};
+        Camera3D cam{vec(eye,s.driving?3.5:3.1),vec(s.actor(),capture&&frame>7?6.2:1.08),{0,1,0},55,CAMERA_PERSPECTIVE};
         BeginDrawing();ClearBackground({12,19,36,255});
         int w=GetScreenWidth(),h=GetScreenHeight();
         DrawRectangleGradientV(0,0,w,h/2,{7,13,29,255},{69,82,107,255});
-        BeginMode3D(cam);scene(s,district);EndMode3D();
+        BeginMode3D(cam);lighting.begin(s,cam);scene(s,district);EndShaderMode();EndMode3D();
         if(s.rain)for(int i=0;i<145;i++){
             int y=(i*679+int(s.clock*600))%h,x=(i*367+y/8)%w;
             DrawLine(x,y,x+1,y+9,{192,217,244,58});
@@ -208,7 +222,8 @@ int main(int argc,char** argv){
         hud(s,full,w,h,cam);
         EndDrawing();
         if(capture && frame==4){TakeScreenshot("patrol.png");full=true;}
-        if(capture && frame==7){TakeScreenshot("map.png");break;}
+        if(capture && frame==7){TakeScreenshot("map.png");full=false;orbit=-1.85f;}
+        if(capture && frame==10){TakeScreenshot("towers.png");break;}
         ++frame;
     }
     if(!capture)std::ofstream(profile())<<r.shifts<<' '<<r.good<<' '<<r.complaints<<' '<<r.rep;
