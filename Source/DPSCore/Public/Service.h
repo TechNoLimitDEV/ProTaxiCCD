@@ -8,6 +8,10 @@ struct Driver {
     int id=0;
     double s=0,v=0,lane=0;
     int direction=1;
+    bool bus()const{return id==4||id==16;}
+    double halfLength() const {return bus()?6.2:2.33;}
+    double dwell=0;
+    bool served=false;
     bool expired() const {return id%5==1;}
     bool nervous() const {return id%3==2;}
     bool refuses() const {return nervous()&&id%4==1;}
@@ -23,6 +27,11 @@ struct Service {
     Record career;
     Point person,car,post;
     double yaw=0,speed=0,steer=0,fuel=55,metres=0,clock=0,brake=0;
+    bool crossover=false,headlights=true,emergency=false;
+    int indicator=0;
+    double lid=0,spin=0;
+    bool red()const{return std::fmod(clock,38.)>24.;}
+    double busStop(int direction)const{return direction>0?128.:87.;}
     bool driving=false,trunk=false,kit=false,beacon=false,siren=false,call=false,rain=true;
     int target=-1,alert=0;
     double msgTime=0;
@@ -65,7 +74,7 @@ struct Service {
             double best=53;
             for(int i=0;i<int(cars.size());++i){
                 auto& v=cars[i];double dist=(pos(v)-actor()).length();
-                if(v.direction>0 && v.s<map.length-65 && dist<best && (!driving||v.s>map.nearest(car)+4)){
+                if(!v.bus() && v.direction>0 && v.s<map.length-65 && dist<best && (!driving||v.s>map.nearest(car)+4)){
                     target=i;best=dist;
                 }
             }
@@ -99,19 +108,27 @@ struct Service {
     }
     void step(double dt,double gas,double turn,double stop,Point walk){
         dt=std::clamp(dt,0.,.05);clock+=dt;msgTime-=dt;
+        lid+=std::clamp(double(trunk)-lid,-dt*1.6,dt*1.6);
         if(driving){
             steer+=(turn-steer)*std::min(1.,dt*5);
             double grip=rain?.68:1.;
             brake=stop;
             double direction=speed<0?-1.:1.;
-            speed+=dt*((fuel>0?gas*4.4:0)-speed*(.05+.004*std::abs(speed)));
+            double mass=crossover?1575.:1390.;
+            double thrust=crossover?6350.:6116.;
+            double drag=speed*(68.+5.56*std::abs(speed));
+            speed+=dt*((fuel>0?gas*thrust:0)-drag)/mass;
             if(stop>0)speed=direction*std::max(0.,speed*direction-dt*stop*9.5*grip);
             speed=std::clamp(speed,-6.,32.);
             yaw+=dt*speed*std::tan(steer*.51/(1+.012*speed*speed))*grip/2.7;
             Point next=car+forward()*speed*dt;
             bool hit=(next-map.at(map.nearest(next))).length()>12.5;
-            for(auto& a:cars)if((pos(a)-next).length()<3.45)hit=true;
-            if(hit){speed=0;}else{car=next;metres+=std::abs(speed)*dt;fuel=std::max(0.,fuel-std::abs(speed)*dt*.00012);}
+            for(auto& a:cars){
+                auto delta=next-pos(a),axis=(map.at(a.s+1)-map.at(a.s)).unit();
+                double u=std::abs(delta.x*axis.x+delta.z*axis.z),v=std::abs(delta.x*axis.z-delta.z*axis.x);
+                if(u<a.halfLength()+2.1&&v<(a.bus()?2.28:1.88)&&(pos(a)-next).length()<(pos(a)-car).length())hit=true;
+            }
+            if(hit){speed=0;}else{car=next;spin+=speed*dt;metres+=std::abs(speed)*dt;fuel=std::max(0.,fuel-std::abs(speed)*dt*.00012);}
         }else if(walk.length()>.01){
             auto next=person+walk.unit()*dt*5.2;
             if((next-map.at(map.nearest(next))).length()<28)person=next;
@@ -119,20 +136,34 @@ struct Service {
         for(int i=0;i<int(cars.size());++i){
             auto& v=cars[i];bool pull=i==target;
             double dist=(pos(v)-car).length();
-            double destLane=pull?6.7:(beacon&&siren&&dist<44?3.7:0.);
+            double gapStop=(busStop(v.direction)-v.s)*v.direction;
+            bool approach=v.bus()&&!v.served&&gapStop<44&&gapStop>-2.;
+            double destLane=approach?6.6:pull?6.7:(beacon&&siren&&dist<44?3.7:0.);
             v.lane+=std::clamp(destLane-v.lane,-dt*2,dt*2);
-            double desired=pull?0.:(11.+v.id%4);
+            double desired=pull?0.:(v.bus()?10.:11.+v.id%4);
+            if(approach){
+                desired=std::min(desired,std::sqrt(std::max(0.,gapStop*5.6)));
+                if(gapStop<.5&&v.v<.7){
+                    v.dwell+=dt;desired=0.;
+                    if(v.dwell>6)v.served=true;
+                }
+            }
+            double stopLine=(156.-v.s)*v.direction-v.halfLength()-2.5;
+            if(red()&&stopLine>-.25 && stopLine<45)desired=std::min(desired,std::sqrt(std::max(0.,5.6*stopLine)));
+            
             for(auto& b:cars){
                 double gap=(b.s-v.s)*v.direction;
-                if(b.direction==v.direction&&gap>0&&gap<16&&std::abs(b.lane-v.lane)<2.1)
-                    desired=std::min(desired,std::max(0.,gap-5.));
+                if(b.direction==v.direction&&gap>0&&gap<26&&std::abs(b.lane-v.lane)<2.1)
+                    desired=std::min(desired,std::max(0.,gap-v.halfLength()-b.halfLength()-1.6));
             }
             if(dist<14 && (map.nearest(car)-v.s)*v.direction>0 && std::abs((car-map.at(map.nearest(car))).length()-2.5-v.lane)<2.1)
                 desired=std::min(desired,std::max(0.,dist-5.));
             v.v+=std::clamp(desired-v.v,-dt*4,dt*2.7);
             v.s+=dt*v.direction*v.v;
-            if(v.s>map.length)v.s=0;
-            if(v.s<0)v.s=map.length;
+            if(v.s>map.length||v.s<0){
+                v.s=v.s>map.length?0:map.length;
+                v.dwell=0;v.served=false;
+            }
             if(pull && v.v<.1&&v.lane>6.5 && phase==Phase::Pull)phase=Phase::Meet;
         }
     }

@@ -19,7 +19,7 @@ struct V {
     double length()const{return std::sqrt(x*x+y*y+z*z);}
     V unit()const{return *this*(1/std::max(length(),1e-25));}
 };
-enum Finish {Enamel, Window, Cobalt, Seam, Chrome, Tyre, Alloy, Brake, Tail, Led, Head, TurnL, TurnR, RedBar, BlueBar, WhiteType, Black, Marker, Count};
+enum Finish {Enamel, Window, Cobalt, Seam, Chrome, Tyre, Alloy, Brake, Tail, Led, Head, TurnL, TurnR, RedBar, BlueBar, WhiteType, Black, Marker, Transit, Marine, Display, Count};
 enum Part {Shell, Lid, Rim, Bar, Parts};
 struct Vertex {V p,n;Finish mat;};
 struct Body {
@@ -31,14 +31,36 @@ struct Body {
     static double sat(double x){return std::clamp(x,0.,1.);}
     static double sq(double x){return x*x;}
     static double curve(double x,std::initializer_list<std::pair<double,double>> keys){
-        auto prev=*keys.begin();
-        for(auto cur:keys){
-            if(x<=cur.first)return blend(prev.second,cur.second,sat((x-prev.first)/std::max(.000001,cur.first-prev.first)));
-            prev=cur;
-        }
-        return prev.second;
+        auto a=keys.begin(),b=keys.end()-1;
+        if(x<=a->first)return a->second;
+        if(x>=b->first)return b->second;
+        auto tangent=[&](auto it){
+            auto slope=[](auto l,auto r){return (r->second-l->second)/(r->first-l->first);};
+            if(it==a)return slope(it,it+1);
+            if(it==b)return slope(it-1,it);
+            double j=slope(it-1,it),k=slope(it,it+1);
+            return j*k<=0?0.:2*j*k/(j+k);
+        };
+        auto r=a+1;while(r->first<x)++r;
+        auto l=r-1;
+        double h=r->first-l->first,t=(x-l->first)/h;
+        return blend(l->second,r->second,t*t*(3-2*t))+h*t*(1-t)*((1-t)*tangent(l)-t*tangent(r));
     }
-    template<class F> void patch(int nx,int ny,Finish m,F fn){
+    V soften(V p)const{
+        if(part==Rim||part==Bar)return p;
+        // Round plan corners and bumper break lines, preserving seams across material islands.
+        double x=std::abs(p.x),z=std::abs(p.z);
+        double corner=sq(sat((x-(L-.47))/.55))*sq(sat((z-.39)/.438));
+        double end=sq(sat((x-L+.32)/.43));
+        double brow=sq(sat((p.y-(p.x<0?.84:.64))/.24));
+        double toe=sq(sat((.40-p.y)/.22));
+        p.x-=std::copysign(.115*corner+end*(.092*brow+.066*toe),p.x);
+        p.z-=std::copysign(.043*corner,p.z);
+        p.y-=.036*corner+.035*end*brow;
+        return p;
+    }
+    template<class F> void patch(int nx,int ny,Finish m,F raw){
+        auto fn=[&](double u,double v){return soften(raw(u,v));};
         auto& dst=piece[part];
         std::vector<Vertex> row(nx+1);
         for(int j=0;j<=ny;j++){
@@ -79,7 +101,7 @@ struct Body {
     double belt(double x)const{return (high?1.048:.957)-.035*x-.061*sq(x/L)-.086*sq(sat((x-1.6)/.7));}
     double half(double x)const{
         double u=std::abs(x)/L;
-        return W-.035*sq(u)-.095*sq(sat((u-.83)/.17))+.018*std::exp(-sq((std::abs(x)-axle)/.40));
+        return W-.035*sq(u)-.072*sq(sat((u-.83)/.17))+.018*std::exp(-sq((std::abs(x)-axle)/.40));
     }
     double waist(double x,double y)const{
         double k=sat((y-sill)/(belt(x)-sill));
@@ -89,14 +111,14 @@ struct Body {
         if(high)return curve(x,{{-L,1.08},{-2.03,1.27},{-1.68,1.625},{-1.55,1.66},{-.45,1.69},{.39,1.661},{.56,1.6},{1.25,1.022},{1.9,.966},{L,.861}});
         return curve(x,{{-L,1.005},{-2.22,1.046},{-1.87,1.069},{-1.08,1.411},{-.87,1.454},{-.32,1.48},{.25,1.467},{.43,1.427},{1.19,.965},{1.75,.916},{2.1,.851},{L,.767}});
     }
-    double shoulder(double x)const{return half(x)-.049-.116*sat((crown(x)-belt(x))/.48);}
+    double shoulder(double x)const{return half(x)-.078-.119*sat((crown(x)-belt(x))/.48);}
     V side(double x,double y,double sign,double push=0)const{return {x,y,sign*(waist(x,y)+push)};}
     V upper(double x,double t,double sign,double push=0)const{
-        double y=blend(belt(x),crown(x)-.026,t);
-        double z=blend(waist(x,belt(x)),shoulder(x),t)+.018*std::sin(3.14159*t);
+        double y=blend(belt(x),crown(x)-.064,t);
+        double z=blend(waist(x,belt(x)),shoulder(x),t)+.047*std::sin(2.65*t)-.02235*t;
         return {x,y,sign*(z+push)};
     }
-    V top(double x,double t,double lift=0)const{return {x,crown(x)-.026*sq(t)+lift,shoulder(x)*t};}
+    V top(double x,double t,double lift=0)const{return {x,crown(x)-.031*sq(t)-.033*sq(sq(sq(t)))+lift,shoulder(x)*t};}
     double opening(double x)const{
         double d=std::abs(std::abs(x)-axle),r=radius+.052;
         if(d>r+.025)return sill;
@@ -105,7 +127,8 @@ struct Body {
     }
     void flanks(int sign){
         std::vector<double> xs={-L,-L+.055,-L+.16,-1.89,-1.82,-1.65,-1.56,-1.46,-1.26,-1.17,-1.08,-.98,-.87,-.74,-.45,-.32,-.235,-.145,.25,.39,.43,.56,.81,.94,1.06,1.19,1.25,1.75,1.90,2.1,L};
-        int arc=low?10:28;
+        for(int j=1;j<(low?22:64);++j)xs.push_back(-L+2*L*j/(low?22:64));
+        int arc=low?12:26;
         for(int e:{-1,1}){
             double r=radius+.052;
             xs.push_back(axle*e-r-.025);xs.push_back(axle*e+r+.025);
@@ -142,16 +165,23 @@ struct Body {
             double frame[]={0,.058,.094,.87,.913,1};
             for(int j=0;j<5;j++){
                 Finish mat=!glazing||j==0||j==4?Enamel:(pillar||j!=2?Seam:Window);
-                patch(1,1,mat,[&](double u,double v){return upper(blend(a,b,u),blend(frame[j],frame[j+1],v),sign);});
+                patch(1,j==2&&!low?4:1,mat,[&](double u,double v){
+                    double x=blend(a,b,u),t=blend(frame[j],frame[j+1],v);
+                    double end=sat((std::abs(x+.16)-.79)/.45);
+                    return upper(x,t+end*end*.047*std::sin(tau*t),sign);
+                });
             }
-            if(glazing)patch(1,1,Chrome,[&](double u,double v){return upper(blend(a,b,u),.065+.017*v,sign,.002);});
+            if(glazing)patch(1,1,Chrome,[&](double u,double v){
+                double x=blend(a,b,u),t=.065+.017*v;
+                return upper(x,t+sq(sat((std::abs(x+.16)-.79)/.45))*.047*std::sin(tau*t),sign,.002);
+            });
             part=mid<hinge?Lid:Shell;
             bool windshield=mid>=.43&&mid<(high?1.25:1.19);
             bool back=mid>(high?-2.1:-1.89)&&mid<hinge-.02;
             for(int j=0;j<3;j++){
                 double edge[]={0,.92,.968,1};
                 Finish m=(windshield||back)?(j==0?Window:j==1?Black:Enamel):Enamel;
-                patch(1,j==0&&!low?5:1,m,[&](double u,double v){return top(blend(a,b,u),sign*blend(edge[j],edge[j+1],v));});
+                patch(1,j==0&&!low?8:1,m,[&](double u,double v){return top(blend(a,b,u),sign*blend(edge[j],edge[j+1],v));});
             }
             part=Shell;
         }
@@ -181,7 +211,9 @@ struct Body {
     }
     void fascia(int e){
         auto panel=[&](double l,double r,double h,double t,Finish m,double d){
-            patch(low?3:12,3,m,[&](double u,double v){return cap(e,blend(l,r,u),blend(h,t,v),d);});
+            patch(low?3:12,3,m,[&](double u,double v){double z=blend(l,r,u),y0=blend(h,t,v);
+                if(d>0&&std::abs(l)>.49&&y0>.48)y0+=.115*(std::abs(z)-.70);
+                return cap(e,z,y0,d);});
         };
         double y=belt(e*L);
         panel(-1,1,sill,.283,Black,0);panel(-1,1,.283,.585,Enamel,0);
@@ -194,13 +226,14 @@ struct Body {
             panel(-.39,.39,.618,.799,Seam,.006);
             panel(-.347,.347,.64,.768,police?Cobalt:Chrome,.009);
             panel(-.38,.38,.795,.809,Chrome,.01);
-            oval(cap(-1,0,.903,.012),{.016,.046,.046},Chrome,18);
-            oval(cap(-1,0,.903,.021),{.016,.036,.036},Black);
+            oval(cap(-1,0,high?.85:.903,.012),{.016,.046,.046},Chrome,18);
+            oval(cap(-1,0,high?.85:.903,.021),{.016,.036,.036},Black);
             if(!low&&police){
                 // Geometric lettering on the raised deck, plus fictional fleet number.
                 const char* text[5]={"01110 11111 01111","01010 10001 10000","01010 10001 10000","11111 10001 10000","10001 10001 01111"};
                 for(int j=0;j<5;j++)for(int k=0;k<17;k++)if(text[j][k]=='1'){
-                    patch(1,1,Cobalt,[&](double u,double v){return top(-1.945-.051*(j+u),((k+v)/17-.5)*.79,.005);});
+                    patch(1,1,Cobalt,[&](double u,double v){if(high)return cap(-1,((k+v)/17-.5)*.51,.999-.018*(j+u),.031);
+                    return top(-1.945-.051*(j+u),((k+v)/17-.5)*.79,.008);});
                 }
                 for(int k=0;k<5;k++){
                     double a=.263-k*.126;
@@ -218,7 +251,7 @@ struct Body {
         part=Shell;
         for(int k:{-1,1}){
             double h=e<0?.686:.536;
-            panel(k*.54,k*.979,h,h+.214,Black,.009);
+            panel(k*.51,k*.994,h,h+.214,Black,.009);
             panel(k*.551,k*.967,h+.01,h+.197,e<0?Tail:Window,.015);
             panel(k*.593,k*.932,h+.125,h+.166,e<0?Led:Head,.021);
             panel(k*.599,k*.943,h+.034,h+.058,e<0?Led:Head,.022);
@@ -241,7 +274,10 @@ struct Body {
         };
         ring(radius,radius,-.082,.082,Tyre);
         for(double k:{-1.,1.}){
-            ring(radius,radius-.026,.082*k,.11*k,Tyre);
+            patch(n,5,Tyre,[&](double u,double v){
+                double r=radius-.026*(1-std::cos(v*tau*.25));
+                return V{r*std::cos(u*tau),r*std::sin(u*tau),k*(.082+.028*std::sin(v*tau*.25))};
+            });
             ring(radius-.026,.222,.11*k,.111*k,Tyre);
             ring(.222,.198,.111*k,.116*k,Chrome);
             ring(.198,0,.096*k,.096*k,Black);
@@ -258,13 +294,15 @@ struct Body {
         if(!low)for(double z:{-.062,-.029,.029,.062})ring(radius+.001,radius+.001,z-.004,z+.004,Black);
         part=Shell;
     }
+    struct Blank {};
+    explicit Body(Blank):high(false),police(false),low(false),L(8),W(1.275),axle(2.98),radius(.48),sill(.3),roof(3.26),hinge(0){}
     explicit Body(bool crossover=false,bool patrol=true,bool lod=false):
         high(crossover),police(patrol),low(lod),L(high?2.176:2.274),W(high?.925:.903),axle(high?1.35:1.344),
         radius(high?.357:.329),sill(high?.233:.185),roof(high?1.69:1.48),hinge(high?-1.56:-.87){
         for(int s:{-1,1}){flanks(s);fascia(s);}
         prism({0,sill,0},{2*L-.2,.052,1.26},Black);
         prism({-L+.40,.57,0},{.75,.035,1.29},Black);
-        prism({-L+.76,.88,0},{.065,.65,1.31},Seam);
+        prism({-L+.76,.813,0},{.065,.47,1.31},Seam);
         if(police){
             part=Bar;
             for(int s:{-1,1}){

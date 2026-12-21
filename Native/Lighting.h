@@ -18,7 +18,7 @@ in vec3 world;
 in vec4 paint;
 uniform vec3 cameraPos;
 uniform vec4 patrol;
-uniform vec2 weather;
+uniform vec3 weather;
 uniform vec2 lamps[10];
 out vec4 frag;
 float hash(vec2 v){return fract(sin(dot(mod(v,8192.),vec2(12.9898,78.233)))*43758.5453);}
@@ -64,7 +64,7 @@ void main(){
         if(street>.5){
             float rough=grain*.14+.93+.04*sin(p.x*23.+p.y*12.);
             rgb*=rough*(1.-.24*wet);
-            rgb+=vec3(.58,.68,.82)*beam*(rough-.66);
+            rgb+=vec3(.58,.68,.82)*weather.z*beam*(rough-.66);
             rgb+=vec3(1.,.88,.73)*glare*(.14+wet*rough);
             rgb+=vec3(.55,.008,.003)*(1.-smoothstep(0.,.26+.2*abs(x+2.),abs(w-.64)))*smoothstep(-6.,-2.,x)*(1.-smoothstep(-2.,-1.,x))*(wet+.22)*rough;
             float shadow=1.-smoothstep(.92,1.35,length(vec2(max(0.,abs(x)-1.4),w)));
@@ -84,7 +84,7 @@ void main(){
     }
     void begin(const Service& s,Camera3D cam){
         Vector4 car{float(s.car.x),float(s.car.z),float(s.forward().x),float(s.forward().z)};
-        Vector2 weather{s.rain?1.f:0.f,s.beacon?(int(s.clock*7)%2?1.f:-1.f):0.f};
+        Vector3 weather{s.rain?1.f:0.f,s.beacon?(int(s.clock*7)%2?1.f:-1.f):0.f,s.headlights?1.f:0.f};
         Vector2 lamps[10];
         double start=std::round((s.map.nearest(s.actor())-9)/31);
         for(int i=0;i<10;++i){
@@ -93,7 +93,7 @@ void main(){
         }
         SetShaderValue(shader,GetShaderLocation(shader,"cameraPos"),&cam.position,SHADER_UNIFORM_VEC3);
         SetShaderValue(shader,GetShaderLocation(shader,"patrol"),&car,SHADER_UNIFORM_VEC4);
-        SetShaderValue(shader,GetShaderLocation(shader,"weather"),&weather,SHADER_UNIFORM_VEC2);
+        SetShaderValue(shader,GetShaderLocation(shader,"weather"),&weather,SHADER_UNIFORM_VEC3);
         SetShaderValueV(shader,GetShaderLocation(shader,"lamps[0]"),lamps,SHADER_UNIFORM_VEC2,10);
         BeginShaderMode(shader);
     }

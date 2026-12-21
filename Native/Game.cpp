@@ -1,4 +1,5 @@
 #include "Lighting.h"
+#include "Fleet.h"
 #include <fstream>
 #include <filesystem>
 #include <cstdlib>
@@ -23,14 +24,6 @@ static void scene(Service& s,District& city){
             DrawSphere(vec(q,8.94),.22f,{255,243,216,255});
         }
     }
-    for(auto& d:s.cars){
-        Point p=s.pos(d);
-        if((p-s.actor()).length()>275)continue;
-        auto dir=(s.map.at(d.s+.7)-s.map.at(d.s)).unit()*d.direction;
-        Color paints[]={GRAY,{90,101,122,255},ORANGE,{33,38,47,255},{138,61,60,255}};
-        carModel(p,dir,paints[d.id%5],false,false,false,0,d.v<2);
-    }
-    carModel(s.car,s.forward(),whiteCar,true,s.beacon,s.trunk,s.clock,s.brake>0);
     auto post=s.post;
     box(post.x,1.35,post.z-2.8,4,2.7,2.5,navy);
     box(post.x,1.5,post.z-1.53,3.54,.95,.06,gold);
@@ -46,6 +39,24 @@ static void scene(Service& s,District& city){
     }
     rlEnableBackfaceCulling();
 }
+static void transport(Service& s,traffic::Fleet& fleet,Camera3D cam,float day){
+    rlDrawRenderBatchActive();
+    rlDisableBackfaceCulling();
+    fleet.begin(cam,day);
+    for(auto& d:s.cars){
+        Point p=s.pos(d);
+        double range=(p-s.actor()).length();
+        if(range>360)continue;
+        auto dir=(s.map.at(d.s+.7)-s.map.at(d.s)).unit()*d.direction;
+        Color paints[]={{181,187,190,255},{90,101,122,255},{238,173,29,255},{45,51,60,255},{138,61,60,255},{237,240,246,255}};
+        auto& car=d.bus()?fleet.bus:fleet.civil[d.id%2][range>40];
+        fleet.draw(car,p,dir,paints[d.id%6],float(d.s*d.direction),0,0,0,d.v<2,false,d.lane>.2&&int(s.clock*2)%2,true);
+    }
+    bool pulse=int(s.clock*2)%2;
+    float flash=s.beacon?(int(s.clock*7)%2?1.f:-1.f):0.f;
+    fleet.draw(fleet.police[s.crossover],s.car,s.forward(),whiteCar,float(s.spin),float(s.steer*.45),float(s.lid),flash,s.brake>0,pulse&&(s.indicator<0||s.emergency),pulse&&(s.indicator>0||s.emergency),s.headlights);
+    rlEnableBackfaceCulling();
+}
 static const char* task[]={
  "E   Принять смену у поста", "Подойдите к багажнику  •  T открыть  /  G взять комплект",
  "F   Сесть за руль  •  Проехать 35 м", "Водитель съезжает вправо. Остановитесь рядом",
@@ -56,6 +67,7 @@ static const char* task[]={
 };
 static const char* notice[]={"","Рубеж-4  /  Проверка по ориентировке","Ближе к попутному автомобилю","Сигнал принят","Проверка завершена обоснованно  +3","Жалоба за ошибочное решение  −10","Отчёт о смене сохранён"};
 static std::string objective(const Service& s){
+    if(s.phase==Phase::Brief)return std::string("E   Принять смену      V   Машина   /   ")+(s.crossover?"Кроссовер":"Лифтбек");
     if(s.trunk&&s.kit)return "T   Закрыть багажник   /   F   Сесть";
     if(s.phase==Phase::Patrol){
         if(!s.driving&&s.metres<35)return task[2];
@@ -180,11 +192,11 @@ int main(int argc,char** argv){
     const char* path="/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf";
 #endif
     font=LoadFontEx(path,44,chars,count);SetTextureFilter(font.texture,TEXTURE_FILTER_BILINEAR);
-    District district;district.create(c);Lighting lighting;lighting.init(district);Service s(c);
+    District district;district.create(c);traffic::Fleet fleet;fleet.init();Lighting lighting;lighting.init(district);Service s(c);
     auto& r=s.career;std::ifstream save(profile());save>>r.shifts>>r.good>>r.complaints>>r.rep;save.close();
     if(capture){s.act(Action::Use);s.person=s.boot();s.act(Action::Trunk);s.act(Action::Take);s.act(Action::Trunk);s.act(Action::Enter);s.act(Action::Beacon);}
     bool full=false;
-    float orbit=0,dist=7.6f;
+    float orbit=.43f,dist=6.1f;
     InitAudioDevice();Sound tone{};bool audio=IsAudioDeviceReady();
     if(audio){
         std::vector<short> samples(44100);
@@ -194,6 +206,13 @@ int main(int argc,char** argv){
     int frame=0;
     while(!WindowShouldClose()){
         float dt=capture?.016f:std::min(GetFrameTime(),.05f);
+        if(!full&&s.phase==Phase::Brief&&IsKeyPressed(KEY_V))s.crossover=!s.crossover;
+        if(!full&&s.driving){
+            if(IsKeyPressed(KEY_L))s.headlights=!s.headlights;
+            if(IsKeyPressed(KEY_X))s.emergency=!s.emergency;
+            if(IsKeyPressed(KEY_Z))s.indicator=s.indicator==-1?0:-1;
+            if(IsKeyPressed(KEY_C))s.indicator=s.indicator==1?0:1;
+        }
         if(IsKeyPressed(KEY_M))full=!full;
         if(!full&&s.driving&&IsKeyPressed(KEY_HOME)&&std::abs(s.speed)<.5){double n=c.nearest(s.car);auto v=(c.at(n+1)-c.at(n)).unit()*(s.phase==Phase::Return?-1:1);s.car=c.at(n,s.phase==Phase::Return?-9:9);s.yaw=std::atan2(v.z,v.x);orbit=0;}
         if(IsKeyPressed(KEY_F2))s.rain=!s.rain;
@@ -208,25 +227,31 @@ int main(int argc,char** argv){
         }
         if(audio && s.siren && !IsSoundPlaying(tone))PlaySound(tone);
         if(audio && !s.siren && IsSoundPlaying(tone))StopSound(tone);
-        double ang=s.yaw+orbit+(capture?.47:0.);
+        double ang=s.yaw+orbit;
         Point eye=s.actor()-Point{std::cos(ang),std::sin(ang)}*(s.driving?dist:5.2);
-        Camera3D cam{vec(eye,s.driving?3.5:3.1),vec(s.actor(),capture&&frame>7?6.2:1.08),{0,1,0},55,CAMERA_PERSPECTIVE};
+        Camera3D cam{vec(eye,s.driving?2.54:3.1),vec(s.actor(),1.08),{0,1,0},float(48+std::abs(s.speed)*.32),CAMERA_PERSPECTIVE};
+        if(capture&&frame>=8&&frame<=10){
+            auto& d=s.cars[6];auto v=(c.at(d.s+1)-c.at(d.s)).unit();
+            cam.position=vec(s.pos(d)+v*10+v.right()*13,4.0);cam.target=vec(s.pos(d),1.6);
+        }
         BeginDrawing();ClearBackground({12,19,36,255});
         int w=GetScreenWidth(),h=GetScreenHeight();
         DrawRectangleGradientV(0,0,w,h/2,{7,13,29,255},{69,82,107,255});
-        BeginMode3D(cam);lighting.begin(s,cam);scene(s,district);EndShaderMode();EndMode3D();
+        BeginMode3D(cam);lighting.begin(s,cam);scene(s,district);EndShaderMode();transport(s,fleet,cam,.2f);EndMode3D();
         if(s.rain)for(int i=0;i<145;i++){
             int y=(i*679+int(s.clock*600))%h,x=(i*367+y/8)%w;
             DrawLine(x,y,x+1,y+9,{192,217,244,58});
         }
-        hud(s,full,w,h,cam);
+        if(!capture||frame<=7)hud(s,full,w,h,cam);
         EndDrawing();
         if(capture && frame==4){TakeScreenshot("patrol.png");full=true;}
-        if(capture && frame==7){TakeScreenshot("map.png");full=false;orbit=-1.85f;}
-        if(capture && frame==10){TakeScreenshot("towers.png");break;}
+        if(capture && frame==7){TakeScreenshot("map.png");full=false;orbit=.69f;}
+        if(capture && frame==10){TakeScreenshot("bus.png");s.crossover=true;dist=5.f;}
+        if(capture && frame==13){TakeScreenshot("crossover.png");s.crossover=false;orbit=2.46f;}
+        if(capture && frame==16){TakeScreenshot("liftback.png");break;}
         ++frame;
     }
     if(!capture)std::ofstream(profile())<<r.shifts<<' '<<r.good<<' '<<r.complaints<<' '<<r.rep;
     if(audio){UnloadSound(tone);CloseAudioDevice();}
-    UnloadMesh(district.mesh);UnloadMaterial(district.surface);UnloadFont(font);CloseWindow();return 0;
+    fleet.close();UnloadMesh(district.mesh);UnloadMaterial(district.surface);UnloadFont(font);CloseWindow();return 0;
 }

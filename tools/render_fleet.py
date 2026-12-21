@@ -19,7 +19,8 @@ def make(col,metal,rough):
     p['Roughness'].default_value=rough
     return mat
 for i,c in enumerate('e7edf7 172334 194ca8 121722 d5deef 222630 9ea5b2 691820 a91722 f74947 eff7ff df9316 df9316 cd0e18 164bfe ffffff 161722 ffd484'.split()):
-    mesh.materials.append(make(c,.83 if i in (4,6) else .26 if i!=5 else 0,.64 if i==5 else .15 if i==1 else .27))
+    mesh.materials.append(make(c,.83 if i in (4,6) else .26 if i not in (1,5) else 0,.64 if i==5 else .35 if i==1 else .27))
+mesh.materials[1].node_tree.nodes.get('Principled BSDF').inputs['Specular IOR Level'].default_value=.06
 for f in mesh.polygons:
     f.material_index=ms[3*f.index]
     f.use_smooth=True
@@ -43,7 +44,7 @@ bpy.ops.object.camera_add(location=(-8,-8,5.15))
 cam=sc.camera=bpy.context.object
 cam.rotation_euler=(Vector((0,1.58,.78))-cam.location).to_track_quat('-Z','Y').to_euler()
 cam.data.type='ORTHO';cam.data.ortho_scale=8.65
-sc.render.engine='CYCLES';sc.cycles.samples=6;sc.cycles.use_denoising=False;sc.cycles.max_bounces=3
+sc.render.engine='CYCLES';sc.cycles.samples=20;sc.cycles.use_denoising=False;sc.cycles.max_bounces=3
 sc.render.resolution_x=1440;sc.render.resolution_y=904;sc.render.resolution_percentage=100
 sc.view_settings.view_transform='AgX';sc.view_settings.look='AgX - Medium High Contrast'
 sc.render.filepath=str(Path('build/fleet.png').resolve())

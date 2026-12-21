@@ -13,7 +13,11 @@ jobs:
       - uses: actions/checkout@v4
       - run: |
           g++ -std=c++20 -Wall -Wextra -ISource/DPSCore/Public tests/shift.cpp -o /tmp/shift
+          # Each suite also runs locally against the packaged district.
           /tmp/shift
+          # Each suite also runs locally against the packaged district.
+          for test in traffic mesh patrol; do g++ -std=c++20 -Wall -Wextra -ISource/DPSCore/Public tests/$test.cpp -o /tmp/$test && /tmp/$test || exit 1; done
+          python -m unittest discover -s tests
           g++ -std=c++20 -ISource/DPSCore/Public tools/export_tower.cpp -o /tmp/exporter
           /tmp/exporter > /dev/null
           sudo apt-get update -qq
@@ -22,7 +26,7 @@ jobs:
           cmake --build build --parallel 3
           cd build
           LIBGL_ALWAYS_SOFTWARE=1 xvfb-run -a -s '-screen 0 1600x900x24' ./DPSRoadTest --capture
-          test -s patrol.png && test -s map.png
+          test -s patrol.png && test -s map.png && test -s bus.png && test -s liftback.png
       - uses: actions/upload-artifact@v4
         with:
           name: RoadTest-Linux-captures

@@ -9,48 +9,6 @@ using namespace dps;
 constexpr Color whiteCar={210,218,230,255},navy={16,38,86,255},rubber={14,18,24,255},pane={23,39,57,255},redLamp={255,46,52,255},blueLamp={28,126,255,255},gold={255,210,137,255};
 inline Vector3 vec(Point p,double h=0){return {(float)p.x,(float)h,(float)p.z};}
 inline void box(float x,float y,float z,float a,float b,float c,Color color){DrawCube({x,y,z},a,b,c,color);}
-inline void wheel(float x,float z){
-    DrawCylinderEx({x,.35f,z-.12f},{x,.35f,z+.12f},.346f,.346f,24,rubber);
-    DrawCylinderEx({x,.35f,z-.13f},{x,.35f,z+.13f},.222f,.222f,20,{116,126,142,255});
-    DrawCylinderEx({x,.35f,z-.14f},{x,.35f,z+.14f},.098f,.098f,20,rubber);
-}
-inline void quad(Vector3 a,Vector3 b,Vector3 c,Vector3 d,Color tint){
-    rlBegin(RL_TRIANGLES);rlColor4ub(tint.r,tint.g,tint.b,tint.a);
-    for(auto p:{a,b,c,a,c,d})rlVertex3f(p.x,p.y,p.z);
-    rlEnd();
-}
-inline void carModel(Point p,Point dir,Color paint,bool patrol,bool lit,bool open,double time,bool braking){
-    rlPushMatrix();rlTranslatef(p.x,0,p.z);rlRotatef(-std::atan2(dir.z,dir.x)*RAD2DEG,0,1,0);
-    box(0,.60f,0,4.6f,.51f,1.81f,paint);
-    box(0,.345f,0,4.57f,.085f,1.76f,rubber);
-    box(.02f,.92f,0,4.46f,.18f,1.79f,ColorBrightness(paint,.1f));
-    box(-.13f,1.54f,0,1.86f,.07f,1.42f,paint);
-    for(float k:{-1.f,1.f}){
-        float w=.902f*k;
-        quad({-1.83f,1,w},{-1.06f,1.51f,.7f*k},{.8f,1.51f,.7f*k},{1.53f,1,w},pane);
-        quad({-.27f,1,w},{-.23f,1.52f,.705f*k},{-.15f,1.52f,.705f*k},{-.17f,1,w},rubber);
-        quad({-1.88f,1,w},{-1.06f,1.56f,.71f*k},{-.86f,1.56f,.71f*k},{-1.55f,1,w},paint);
-        quad({.72f,1.56f,.71f*k},{.81f,1.56f,.71f*k},{1.57f,1,w},{1.48f,1,w},paint);
-        box(1.02f,1.09f,k, .25f,.125f,.23f,paint);
-        box(-.1f,.88f,w,3.8f,.14f,.02f,patrol?navy:ColorBrightness(paint,-.14f));
-        for(float x:{-.26f,-1.23f})box(x,.96f,.925f*k,.20f,.032f,.05f,whiteCar);
-        wheel(1.46f,.861f*k);wheel(-1.47f,.861f*k);
-        box(-2.31f,.81f,.632f*k,.06f,.19f,.46f,braking?RED:MAROON);
-        box(-2.35f,.83f,.632f*k,.02f,.052f,.39f,redLamp);
-        box(2.31f,.805f,.63f*k,.04f,.134f,.49f,RAYWHITE);
-        box(-2.3f,.46f,.714f*k,.05f,.04f,.18f,RED);
-        if(patrol){
-            box(0,1.64f,.35f*k,.28f,.135f,.65f,(lit&&(int(time*7)%2==(k>0)))?(k>0?blueLamp:redLamp):(k>0?DARKBLUE:MAROON));
-            box(0,1.565f,.35f*k,.26f,.062f,.05f,rubber);
-        }
-    }
-    quad({-1.83f,1,-.9f},{-1.06f,1.516f,-.7f},{-1.06f,1.516f,.7f},{-1.83f,1,.9f},pane);
-    quad({1.53f,1,-.9f},{.8f,1.516f,-.7f},{.8f,1.516f,.7f},{1.53f,1,.9f},pane);
-    box(-2.33f,.71f,0,.03f,.195f,.59f,patrol?DARKBLUE:LIGHTGRAY);
-    box(2.32f,.647f,0,.04f,.23f,.69f,rubber);
-    if(open){box(-2.16f,1.36f,0,.1f,.88f,1.67f,paint);box(-2.27f,1.36f,0,.1f,.68f,1.48f,rubber);}
-    rlPopMatrix();
-}
 struct District {
     std::vector<Vector3> pos;
     std::vector<Color> colors;
