@@ -1,0 +1,51 @@
+name: Native road test
+on:
+  workflow_dispatch:
+  push:
+    paths: ['Native/**','Source/DPSCore/Public/**','CMakeLists.txt','.github/workflows/native.yml','Content/World/**','launcher/**']
+permissions:
+  contents: read
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - run: |
+          g++ -std=c++20 -Wall -Wextra -ISource/DPSCore/Public tests/shift.cpp -o /tmp/shift
+          /tmp/shift
+          g++ -std=c++20 -ISource/DPSCore/Public tools/export_tower.cpp -o /tmp/exporter
+          /tmp/exporter > /dev/null
+          sudo apt-get update -qq
+          sudo apt-get install -y xvfb xauth libgl1-mesa-dev libx11-dev libxcursor-dev libxrandr-dev libxi-dev libxinerama-dev fonts-dejavu-core
+          cmake -S . -B build -DCMAKE_BUILD_TYPE=Release
+          cmake --build build --parallel 3
+          cd build
+          LIBGL_ALWAYS_SOFTWARE=1 xvfb-run -a -s '-screen 0 1600x900x24' ./DPSRoadTest --capture
+          test -s patrol.png && test -s map.png
+      - uses: actions/upload-artifact@v4
+        with:
+          name: RoadTest-Linux-captures
+          path: build/*.png
+  win64:
+    runs-on: windows-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - name: Compile x64
+        run: |
+          cmake -S . -B build -A x64 -DCMAKE_MSVC_RUNTIME_LIBRARY=MultiThreaded
+          cmake --build build --parallel 3 --config Release
+          if ($LASTEXITCODE) { exit 1 }
+          Copy-Item build/Release/DPSRoadTest.exe build/
+          cd build
+          Get-FileHash DPSRoadTest.exe, Presnya.dps, NOTICE.txt, raylib-license.txt | ForEach-Object { "$($_.Hash.ToLower())  $(Split-Path $_.Path -Leaf)" } | Set-Content -Encoding ascii SHA256SUMS.txt
+      - uses: actions/upload-artifact@v4
+        with:
+          name: DPS-RoadTest-Win64
+          path: |
+            build/DPSRoadTest.exe
+            build/Presnya.dps
+            build/NOTICE.txt
+            build/raylib-license.txt
+            build/SHA256SUMS.txt
