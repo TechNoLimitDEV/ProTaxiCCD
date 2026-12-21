@@ -1,7 +1,7 @@
 name: Pro Taxi City Car Driving
 on:
   push:
-    branches: [main]
+    branches: [main, 'feature/native-phone']
   pull_request:
   workflow_dispatch:
 permissions:
@@ -18,8 +18,16 @@ jobs:
       - name: Test local ZIP collection with dummy files
         shell: powershell
         run: ./tests/collect.ps1
+      - name: Test native phone skin on synthetic CEGUI fixtures
+        shell: powershell
+        run: ./tests/phone.ps1
       - uses: actions/upload-artifact@v4
         with:
-          name: Pro-Taxi-City-Car-Driving
-          path: Pro-Taxi-City-Car-Driving-0.1.zip
+          name: Pro-Taxi-Phone-Preview
+          path: Pro-Taxi-Phone-Preview.zip
+          if-no-files-found: error
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Pro-Taxi-Light
+          path: Pro-Taxi-Light.zip
           if-no-files-found: error

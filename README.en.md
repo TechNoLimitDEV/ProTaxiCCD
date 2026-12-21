@@ -1,5 +1,13 @@
 # Pro Taxi City Car Driving
 
+## Native phone experiment
+
+[Pro Taxi Phone](phone/README.md) builds a local copy of a compatible CEGUI layout, changing supported Ruber captions and colors without replacing control names or event handlers. It has no ReShade dependency. [Pro Taxi Light](graphics/README.md) ships separately. Check the two Windows workflow artifacts for this branch. The layout builder is tested on synthetic fixtures only. There is no native implementation of the custom order list or fare logic yet.
+
+## Previous overlay 0.1
+
+The following preview and instructions describe the earlier overlay. Leave it disabled when testing the native layout.
+
 An unofficial ReShade mod for the first **City Car Driving**. Pick a trip, confirm stops and track simulated earnings and ratings in a Russian-language driver phone. An optional SDR filter adds edge smoothing, detail control, highlight diffusion and color grading.
 
 [Русский](README.md) · [Game files](docs/game-files.md) · [Development](docs/Build.md)

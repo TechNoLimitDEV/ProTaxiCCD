@@ -31,3 +31,27 @@ with ZipFile(PACKAGE, "w", ZIP_DEFLATED) as archive:
 with ZipFile(PACKAGE) as archive:
     assert archive.namelist() == FILES and archive.testzip() is None
 print(PACKAGE.name, "OK")
+
+# Independent distributions. Neither contains the old phone overlay.
+packages = {
+    "Pro-Taxi-Phone-Preview": {
+        "phone/Build-Phone.ps1": "Build-Phone.ps1",
+        "phone/README.md": "README.md",
+    },
+    "Pro-Taxi-Light": {
+        "graphics/CCD_Light.ini": "CCD_Light.ini",
+        "graphics/README.md": "README.md",
+        FILES[3]: FILES[3],
+    },
+}
+assert (ROOT / "graphics/CCD_Light.ini").read_text().splitlines()[:2] == [
+    "Techniques=CCD_Light@CCD_Light.fx", "TechniqueSorting=CCD_Light@CCD_Light.fx"]
+for product, paths in packages.items():
+    destination = ROOT / (product + ".zip")
+    with ZipFile(destination, "w", ZIP_DEFLATED) as archive:
+        for path, target in paths.items():
+            archive.write(ROOT / path, target)
+    with ZipFile(destination) as archive:
+        assert archive.namelist() == list(paths.values()) and archive.testzip() is None
+        assert not any(name.endswith((".layout", "CCD_Taxi.fx", "CCD_Shift.png")) for name in archive.namelist())
+    print(destination.name, "OK")
